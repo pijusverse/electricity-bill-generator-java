@@ -1,11 +1,11 @@
 /* ============================================================
    Electricity Bill Generator — dashboard logic
-   - Light/dark theme (persisted)
-   - Bill form -> POST /api/bills/calculate (server computes the
+- Light/dark theme (persisted)
+- Bill form -> POST /api/bills/calculate (server computes the
      authoritative bill; JS never calculates money amounts)
-   - Receipt rendering, PDF download, print
-   - Bill history in LocalStorage with search / filter / sort
-   - Success & error toasts, inline field errors
+- Receipt rendering, PDF download, print
+- Bill history in LocalStorage with search / filter / sort
+- Success & error toasts, inline field errors
    All user data is inserted with textContent only (XSS-safe).
    ============================================================ */
 (function () {
@@ -314,6 +314,16 @@
         $('receiptActions').classList.remove('hidden');
     }
 
+    function clearReceipt() {
+        currentBill = null;
+        localStorage.removeItem(LAST_BILL_KEY);
+        const wrap = $('receiptContent');
+        wrap.textContent = '';
+        wrap.classList.add('hidden');
+        $('receiptEmpty').classList.remove('hidden');
+        $('receiptActions').classList.add('hidden');
+    }
+
     /* ---------- PDF / print / copy ---------- */
     $('pdfBtn').addEventListener('click', async function () {
         if (!currentBill) return;
@@ -470,6 +480,9 @@
                     'Remove ' + bill.billNumber + ' from this browser\'s history?',
                     () => {
                         saveHistory(loadHistory().filter(b => b.billNumber !== bill.billNumber));
+                        if (currentBill && currentBill.billNumber === bill.billNumber) {
+                            clearReceipt();
+                        }
                         renderHistory();
                         toast('Bill deleted', bill.billNumber, 'success');
                     });
@@ -566,6 +579,7 @@
             'This permanently removes every saved bill from this browser. This cannot be undone.',
             () => {
                 saveHistory([]);
+                clearReceipt();
                 renderHistory();
                 toast('History cleared', 'All bills removed from this browser.', 'success');
             });
@@ -584,17 +598,7 @@
     }
 
     /* ---------- init ---------- */
-    try {
-        const last = JSON.parse(localStorage.getItem(LAST_BILL_KEY) || 'null');
-        if (last && last.billNumber) {
-            currentBill = last;
-            renderReceipt(last);
-        }
-    } catch (e) {
-        // Corrupted last-bill cache should never break the dashboard.
-        console.error('Failed to restore the last bill from LocalStorage', e);
-    }
-
+    localStorage.removeItem(LAST_BILL_KEY);
     renderHistory();
     renderStats();
 
