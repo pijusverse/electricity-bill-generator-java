@@ -1,0 +1,33 @@
+# --- Maven / Java build output ---
+target/
+!.mvn/wrapper/maven-wrapper.jar
+*.class
+*.jar
+!maven/wrapper/*.jar
+
+# --- IDE / editor ---
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.classpath
+.project
+.factorypath
+
+# --- OS noise ---
+.DS_Store
+Thumbs.db
+
+# --- logs ---
+*.log
+logs/
+
+# --- local environment files (never commit real values) ---
+.env
+.env.local
+
+# --- test reports ---
+surefire-reports/
+*.exec

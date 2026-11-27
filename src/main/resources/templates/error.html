@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Something went wrong · Electricity Bill Generator</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body class="error-page">
+<main class="container error-box">
+    <h1>Oops — that page could not be shown</h1>
+    <p id="errorMessage">
+        The server hit an unexpected problem while handling your request.
+        Go back to the dashboard and try again.
+    </p>
+    <p class="error-meta">
+        Status: <span th:text="${status} ?: '—'">—</span>
+        · Path: <span th:text="${path} ?: '—'">—</span>
+    </p>
+    <a class="btn btn-primary" href="/">Back to dashboard</a>
+</main>
+</body>
+</html>

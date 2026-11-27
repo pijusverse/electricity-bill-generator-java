@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description"
+          content="Electricity Bill Generator - web application with progressive slab tariff, PDF receipts and bill history (academic mini project).">
+    <title th:text="|${appName} · ${companyName}|">Electricity Bill Generator</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%231e56c8' d='M13 2 3.5 14h6l-1.4 8L18.5 10h-6l1.5-8z'/%3E%3C/svg%3E">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body th:attr="data-company=${companyName},data-max-units=${maxUnits}">
+
+<div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+<header class="topbar">
+    <div class="container topbar-inner">
+        <a class="brand" href="/">
+            <span class="brand-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none">
+                    <path d="M13 2 3.5 14h6l-1.4 8L18.5 10h-6l1.5-8z" fill="currentColor"/>
+                </svg>
+            </span>
+            <span class="brand-text">
+                <strong th:text="${appName}">Electricity Bill Generator</strong>
+                <small th:text="${companyName}">Metro Power Supply Co. Ltd.</small>
+            </span>
+        </a>
+        <nav class="topnav" aria-label="Primary navigation">
+            <a href="#new-bill">New Bill</a>
+            <a href="#history">History</a>
+            <a href="#tariff">Tariff</a>
+            <button type="button" class="icon-btn" id="themeToggle" aria-label="Toggle light / dark theme">
+                <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" fill="none"
+                     stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                    <circle cx="12" cy="12" r="4"/>
+                    <path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>
+                </svg>
+                <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" fill="none"
+                     stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>
+                </svg>
+            </button>
+        </nav>
+    </div>
+</header>
+
+<main class="container page">
+
+    <section class="hero">
+        <div class="hero-text">
+            <h1>Generate &amp; manage electricity bills</h1>
+            <p>
+                Enter consumer details and meter units to produce a detailed bill with a progressive
+                slab breakdown, a printable receipt and a downloadable PDF. The tariff below is
+                illustrative, preserved from the original console mini project.
+            </p>
+        </div>
+        <div class="hero-badge">
+            <span class="badge">Academic project · illustrative tariff</span>
+        </div>
+    </section>
+
+    <section class="stats-grid" aria-label="Summary of bills stored in this browser">
+        <article class="stat-card">
+            <span class="stat-label">Bills generated</span>
+            <span class="stat-value" id="statBills">0</span>
+            <span class="stat-foot">stored in this browser</span>
+        </article>
+        <article class="stat-card">
+            <span class="stat-label">Units billed</span>
+            <span class="stat-value" id="statUnits">0</span>
+            <span class="stat-foot">kWh, cumulative</span>
+        </article>
+        <article class="stat-card">
+            <span class="stat-label">Amount billed</span>
+            <span class="stat-value" id="statAmount">₹0.00</span>
+            <span class="stat-foot">energy + fixed charges</span>
+        </article>
+        <article class="stat-card">
+            <span class="stat-label">Average per bill</span>
+            <span class="stat-value" id="statAvg">₹0.00</span>
+            <span class="stat-foot">total ÷ number of bills</span>
+        </article>
+    </section>
+
+    <div class="grid-main">
+
+        <!-- ================= New bill form ================= -->
+        <section class="card form-card" id="new-bill" aria-labelledby="newBillTitle">
+            <header class="card-head">
+                <div>
+                    <h2 id="newBillTitle">New Bill</h2>
+                    <p class="card-sub">Consumer information &amp; meter reading</p>
+                </div>
+            </header>
+
+            <form id="billForm" novalidate>
+                <div class="form-grid">
+                    <div class="field">
+                        <label for="consumerName">Consumer name <span class="req">*</span></label>
+                        <input type="text" id="consumerName" name="consumerName" maxlength="80"
+                               autocomplete="off" placeholder="e.g. Sk Md Nur Alam" required>
+                        <small class="field-error" data-error-for="consumerName" role="alert"></small>
+                    </div>
+                    <div class="field">
+                        <label for="consumerNumber">Consumer number <span class="req">*</span></label>
+                        <input type="text" id="consumerNumber" name="consumerNumber" maxlength="20"
+                               autocomplete="off" placeholder="e.g. 27600124149" required>
+                        <small class="field-error" data-error-for="consumerNumber" role="alert"></small>
+                    </div>
+                    <div class="field">
+                        <label for="billingMonth">Billing month</label>
+                        <input type="month" id="billingMonth" name="billingMonth">
+                        <small class="field-error" data-error-for="billingMonth" role="alert"></small>
+                    </div>
+                    <div class="field">
+                        <label for="units">Units consumed (kWh) <span class="req">*</span></label>
+                        <input type="number" id="units" name="units" min="0" step="1"
+                               inputmode="numeric" placeholder="e.g. 250" required>
+                        <small class="hint">Whole numbers only, 0 – 100,000 kWh</small>
+                        <small class="field-error" data-error-for="units" role="alert"></small>
+                    </div>
+                    <div class="field field-wide">
+                        <label for="address">Address <span class="opt">(optional)</span></label>
+                        <input type="text" id="address" name="address" maxlength="160"
+                               autocomplete="off" placeholder="House / street / town">
+                        <small class="field-error" data-error-for="address" role="alert"></small>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary" id="calculateBtn">
+                        <span class="btn-label">Generate Bill</span>
+                        <span class="spinner" hidden></span>
+                    </button>
+                    <button type="button" class="btn btn-ghost" id="resetBtn">Reset</button>
+                </div>
+
+                <p class="tariff-note">
+                    Charged progressively: first 100 units at ₹3, next 100 at ₹5, above 200 at ₹7 —
+                    plus a fixed charge of <strong th:text="|₹ ${#numbers.formatDecimal(fixedCharge, 1, 2)}|">₹ 50.00</strong>.
+                    <a href="#tariff">See full tariff</a>
+                </p>
+            </form>
+        </section>
+
+        <!-- ================= Receipt ================= -->
+        <section class="card receipt-card" id="receipt" aria-labelledby="receiptTitle">
+            <header class="card-head">
+                <div>
+                    <h2 id="receiptTitle">Bill Receipt</h2>
+                    <p class="card-sub">Detailed, printable &amp; downloadable</p>
+                </div>
+            </header>
+
+            <div class="receipt-empty" id="receiptEmpty">
+                <div class="receipt-empty-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor"
+                         stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M5 3h14v18l-2.4-1.6L14 21l-2-1.5L10 21l-2.6-1.6L5 21z"/>
+                        <path d="M9 7h6M9 11h6M9 15h3"/>
+                    </svg>
+                </div>
+                <p>No bill generated yet.<br>Fill the form and press <strong>Generate Bill</strong>.</p>
+            </div>
+
+            <div class="receipt-wrap hidden" id="receiptContent"></div>
+
+            <div class="receipt-actions hidden" id="receiptActions">
+                <button type="button" class="btn btn-primary" id="pdfBtn">
+                    <span class="btn-label">Download PDF</span>
+                    <span class="spinner" hidden></span>
+                </button>
+                <button type="button" class="btn btn-ghost" id="printBtn">Print bill</button>
+                <button type="button" class="btn btn-ghost" id="copyBtn" title="Copy bill data as JSON">
+                    Copy JSON
+                </button>
+            </div>
+        </section>
+    </div>
+
+    <!-- ================= Tariff ================= -->
+    <section class="card tariff-card" id="tariff" aria-labelledby="tariffTitle">
+        <header class="card-head">
+            <div>
+                <h2 id="tariffTitle">Tariff at a glance</h2>
+                <p class="card-sub">Progressive slab rates (illustrative values)</p>
+            </div>
+        </header>
+        <div class="table-scroll">
+            <table class="data-table tariff-table">
+                <thead>
+                <tr>
+                    <th>Consumption slab</th>
+                    <th>Rate per unit</th>
+                    <th class="col-num">Example (units)</th>
+                    <th class="col-num">Charge</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="slab : ${tariffSlabs}">
+                    <td th:text="${slab.range}">First 100 units</td>
+                    <td th:text="|₹ ${#numbers.formatDecimal(slab.rate, 1, 2)}|">₹ 3.00</td>
+                    <td class="col-num" th:text="|up to 100|">up to 100</td>
+                    <td class="col-num" th:text="|₹ ${#numbers.formatDecimal(slab.rate * 100, 1, 2)}|">₹ 300.00</td>
+                </tr>
+                <tr>
+                    <td>Fixed charge (always applied)</td>
+                    <td>—</td>
+                    <td class="col-num">per bill</td>
+                    <td class="col-num" th:text="|₹ ${#numbers.formatDecimal(fixedCharge, 1, 2)}|">₹ 50.00</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <p class="tariff-example">
+            <strong>Worked example — 250 units:</strong>
+            100 × ₹3 = ₹300 &nbsp;·&nbsp; 100 × ₹5 = ₹500 &nbsp;·&nbsp; 50 × ₹7 = ₹350
+            → energy charge ₹1,150 + fixed charge ₹50 = <strong>₹1,200 total</strong>.
+        </p>
+    </section>
+
+    <!-- ================= History ================= -->
+    <section class="card history-card" id="history" aria-labelledby="historyTitle">
+        <header class="card-head">
+            <div>
+                <h2 id="historyTitle">Bill History</h2>
+                <p class="card-sub">
+                    Saved in this browser's LocalStorage — <span id="historyCount">0 bills</span>
+                </p>
+            </div>
+            <button type="button" class="btn btn-danger-ghost btn-sm" id="clearHistoryBtn">
+                Clear all
+            </button>
+        </header>
+
+        <div class="history-toolbar">
+            <div class="toolbar-field grow">
+                <label for="historySearch" class="sr-only">Search history</label>
+                <input type="search" id="historySearch" placeholder="Search name, consumer no. or bill no."
+                       autocomplete="off">
+            </div>
+            <div class="toolbar-field">
+                <label for="historyMonth" class="sr-only">Filter by month</label>
+                <select id="historyMonth">
+                    <option value="">All months</option>
+                </select>
+            </div>
+            <div class="toolbar-field">
+                <label for="historySort" class="sr-only">Sort history</label>
+                <select id="historySort">
+                    <option value="newest">Newest first</option>
+                    <option value="oldest">Oldest first</option>
+                    <option value="amount">Amount: high → low</option>
+                    <option value="units">Units: high → low</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="table-scroll">
+            <table class="data-table history-table" id="historyTable">
+                <thead>
+                <tr>
+                    <th>Bill No.</th>
+                    <th>Generated</th>
+                    <th>Consumer</th>
+                    <th>Month</th>
+                    <th class="col-num">Units</th>
+                    <th class="col-num">Total</th>
+                    <th>Actions</th>
+                </tr>
+                </thead>
+                <tbody id="historyTbody"></tbody>
+            </table>
+            <div class="empty-state" id="historyEmpty">
+                <p>No bills in history yet. Generated bills are saved here automatically.</p>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer class="footer">
+    <div class="container footer-inner">
+        <p>
+            Academic mini project (CSE) — billing logic ported 1:1 from the original Java console
+            application. Team: Sk Md Nur Alam, Pijus Kanti Ghorai, Muhammad Imran Khan,
+            Buddhadeb Ghorai, Dipraj Singha.
+        </p>
+        <p class="footer-note">
+            Not a real utility bill · illustrative tariff ·
+            © <span th:text="${currentYear}">2026</span> <span th:text="${appName}">Electricity Bill Generator</span>
+        </p>
+    </div>
+</footer>
+
+<!-- Confirm dialog for clearing history -->
+<div class="modal-overlay hidden" id="confirmModal" role="dialog" aria-modal="true"
+     aria-labelledby="confirmTitle">
+    <div class="modal-card">
+        <h3 id="confirmTitle">Clear all bill history?</h3>
+        <p>This permanently removes every saved bill from this browser. This cannot be undone.</p>
+        <div class="modal-actions">
+            <button type="button" class="btn btn-ghost" id="confirmCancel">Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmOk">Clear history</button>
+        </div>
+    </div>
+</div>
+
+<noscript>
+    <div class="noscript-note">
+        JavaScript is disabled. Bill calculation, history and PDF download need JavaScript —
+        the backend also validates every request, but this dashboard is interactive by design.
+    </div>
+</noscript>
+
+<script th:src="@{/js/app.js}" defer></script>
+</body>
+</html>
